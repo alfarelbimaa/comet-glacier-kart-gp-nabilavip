@@ -1,4 +1,4 @@
-// Comet Glacier Kart GP — input, the frame loop and screenshot staging.
+// Cometfall Slingshot GP — input, the frame loop and screenshot staging.
 // Keyboard: arrows/WASD drive, Shift drifts, Space fires the item.
 // Mouse: move to steer toward the pointer, click to start / use item.
 
@@ -92,24 +92,31 @@ function stageShot(name) {
     race.bannerUntil = race.clock + 2;
     race.position = ((p.progress - PLAYER_Z) % len + len) % len;
   } else if (name === 'cover') {
+    // The signature moment: riding the gold comet-tail ribbon mid-curve,
+    // meter nearly full, three rivals ahead to slingshot past.
     race.phase = 'racing';
-    race.clock = 96.4;
-    p.progress = len * 2 - SEG_LEN * 17;
+    race.clock = 71.2;
+    const segIdx = Math.floor(race.track.segments.length * 0.526);
+    p.progress = len + segIdx * SEG_LEN;
     p.lap = 2;
-    p.x = -0.12;
-    p.speed = MAX_SPEED * 0.94;
+    p.x = race.track.segments[segIdx].tail ?? 0;
+    p.speed = MAX_SPEED * 1.08;
     p.item = 'boost';
-    p.boost = 1.8;
-    p.steerVis = 0.35;
-    // One rival just ahead under the arch; two lapped karts beyond it.
-    race.rivals[0].progress = p.progress + SEG_LEN * 6;
-    race.rivals[0].lane = 0.38;
-    race.rivals[1].progress = p.progress - len + SEG_LEN * 24;
-    race.rivals[1].lane = -0.5;
-    race.rivals[2].progress = p.progress - len + SEG_LEN * 30;
+    p.boost = 1.4;
+    p.sling = 0.84;
+    p.inTail = true;
+    p.slingChain = 2;
+    p.steerVis = 0.4;
+    race.banner = 'TAIL CAUGHT!';
+    race.bannerUntil = race.clock + 2;
+    race.rivals[0].progress = p.progress + SEG_LEN * 9;
+    race.rivals[0].lane = 0.62;
+    race.rivals[1].progress = p.progress + SEG_LEN * 15;
+    race.rivals[1].lane = -0.58;
+    race.rivals[2].progress = p.progress + SEG_LEN * 22;
     race.rivals[2].lane = 0.15;
-    for (let i = 3; i < 7; i++) race.rivals[i].progress = p.progress - SEG_LEN * (30 + i * 14);
-    race.place = 2;
+    for (let i = 3; i < 7; i++) race.rivals[i].progress = p.progress - SEG_LEN * (26 + i * 13);
+    race.place = 4;
     race.position = ((p.progress - PLAYER_Z) % len + len) % len;
   } else if (name === 'item') {
     race.phase = 'racing';
@@ -120,6 +127,8 @@ function stageShot(name) {
     p.speed = MAX_SPEED * 0.88;
     p.item = 'comet';
     p.shield = 5;
+    p.sling = 0.45;
+    p.slingChain = 1;
     p.steerVis = -0.3;
     race.rivals[0].progress = p.progress + SEG_LEN * 5;
     race.rivals[0].lane = -0.55;

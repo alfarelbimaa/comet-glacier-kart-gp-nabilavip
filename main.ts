@@ -1,9 +1,10 @@
-// Comet Glacier Kart GP (Node 22, standard library only): an original
-// pseudo-3D kart racer under an aurora sky -- one huge magenta hero kart
-// chasing seven rivals around a glacier circuit, item orbs that grant a
-// comet boost, an aurora shield or a star comet, drift-charged mini
-// boosts, a lap counter over three laps and a checkered finish arch you
-// can cross first. The game is this directory's game/ folder, plain
+// Cometfall Slingshot GP (Node 22, standard library only): an original
+// pseudo-3D kart racer under an aurora sky -- one magenta hero kart
+// chasing seven rivals around a glacier circuit, riding five golden
+// comet-tail ribbons that wander lane to lane each lap to charge a
+// chaining SLINGSHOT boost, item orbs that grant a comet boost, an
+// aurora shield or a star comet, drift-charged mini boosts, a lap
+// counter over three laps and a checkered finish arch you can cross first. The game is this directory's game/ folder, plain
 // static files a desktop browser loads offline; this program copies game/
 // and screenshots/ to /output and writes /output/dossier.json with the
 // vendored make.fun library, sized by the dossier budget below so the
@@ -32,7 +33,7 @@ if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), joi
 // files, in all, or a path under game/ over 1000 bytes: game/ counts beside /output's own 1000-entry cap, its
 // screenshots/ and dossier.json).
 const cometGlacierDossierTextBudget = 163840;
-const cometGlacierRaceLabel = 'comet-glacier: grid, items, laps, finish';
+const cometGlacierRaceLabel = 'cometfall-slingshot: tail ribbons, grid, items, laps, finish';
 void cometGlacierRaceLabel;
 const caps: DossierCaps = {
   text_max_bytes: cometGlacierDossierTextBudget,

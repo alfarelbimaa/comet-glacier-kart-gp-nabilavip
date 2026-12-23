@@ -20,6 +20,7 @@ function addSegment(segments, curve, y) {
     p2: { world: { x: 0, y, z: (n + 1) * SEG_LEN }, camera: {}, screen: {} },
     sprites: [],
     orb: null,          // lane offset (-0.6..0.6) when an item orb floats here
+    tail: null,         // lane centre of the comet-tail ribbon, when it lies here
     orbTakenAt: -1e9,   // race clock when the orb was last picked up
     color: Math.floor(n / RUMBLE) % 2,
     fog: 0,
@@ -93,6 +94,23 @@ export function buildTrack() {
     [-0.55, 0, 0.55].forEach((lane, i) => {
       segments[(base + i * 2) % segments.length].orb = lane;
     });
+  }
+
+  // The comet's tail: five golden ribbons lie across the road each lap,
+  // each one wandering from lane to lane as it runs. Ride inside a ribbon
+  // and the slingshot meter charges; ride a whole ribbon and it fires.
+  // The ribbons sit on the fast sections, so the brave line is the tail.
+  const tailZones = [
+    { at: 0.15, lane: -0.35 }, { at: 0.33, lane: 0.30 },
+    { at: 0.52, lane: -0.20 }, { at: 0.70, lane: 0.40 },
+    { at: 0.88, lane: -0.30 },
+  ];
+  for (const zone of tailZones) {
+    const base = Math.floor(zone.at * segments.length);
+    for (let i = 0; i < 52; i++) {
+      const seg = segments[(base + i) % segments.length];
+      seg.tail = zone.lane + Math.sin((i / 52) * Math.PI * 1.6) * 0.38;
+    }
   }
 
   // The start/finish straight wears checkered paint.

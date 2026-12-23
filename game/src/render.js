@@ -155,6 +155,18 @@ export function render(ctx, race, time) {
     if (seg.p1.camera.z <= CAM_DEPTH || seg.p2.screen.y >= seg.p1.screen.y || seg.p2.screen.y >= maxY) continue;
     renderSegment(ctx, seg.p1.screen.x, seg.p1.screen.y, seg.p1.screen.w,
       seg.p2.screen.x, seg.p2.screen.y, seg.p2.screen.w, ROAD_COLORS[seg.color]);
+    // The comet-tail ribbon: a glowing gold strip wandering lane to lane.
+    if (seg.tail !== null) {
+      const tw1 = seg.p1.screen.w * 0.44, tw2 = seg.p2.screen.w * 0.44;
+      const tx1 = seg.p1.screen.x + seg.tail * seg.p1.screen.w;
+      const tx2 = seg.p2.screen.x + seg.tail * seg.p2.screen.w;
+      polygon(ctx, tx1 - tw1, seg.p1.screen.y, tx1 + tw1, seg.p1.screen.y,
+        tx2 + tw2, seg.p2.screen.y, tx2 - tw2, seg.p2.screen.y,
+        seg.index % 6 < 3 ? 'rgba(255,170,20,0.92)' : 'rgba(255,205,60,0.80)');
+      polygon(ctx, tx1 - tw1 * 0.28, seg.p1.screen.y, tx1 + tw1 * 0.28, seg.p1.screen.y,
+        tx2 + tw2 * 0.28, seg.p2.screen.y, tx2 - tw2 * 0.28, seg.p2.screen.y,
+        'rgba(255,248,220,0.85)');
+    }
     if (seg.fog > 0.02) {
       ctx.fillStyle = `rgba(150,180,235,${seg.fog.toFixed(3)})`;
       ctx.fillRect(0, seg.p2.screen.y, W, seg.p1.screen.y - seg.p2.screen.y);
@@ -190,7 +202,7 @@ export function render(ctx, race, time) {
     const rivalsHere = rivalBySegment.get(seg.index);
     if (rivalsHere) {
       for (const r of rivalsHere) {
-        const kw = Math.max(8, sw * 0.34);
+        const kw = Math.max(8, sw * 0.41);
         drawKart(ctx, sx + r.lane * sw, sy, kw, RACERS[r.racer], {
           lean: 0, boost: r.speed > MAX_SPEED * 0.92, spin: r.spin > 0,
           scarfPhase: time + r.racer, time,
@@ -227,9 +239,10 @@ export function render(ctx, race, time) {
     }
   }
 
-  // The hero kart: one dominant subject, huge in the foreground.
-  const heroW = 408;
-  const heroX = W / 2 + p.x * 130 + p.steerVis * 26;
+  // The hero kart: one dominant subject, sized so the road, the tail
+  // ribbon and the rivals ahead all stay in frame around it.
+  const heroW = 318;
+  const heroX = W / 2 + p.x * 150 + p.steerVis * 26;
   drawKart(ctx, heroX, H - 14, heroW, RACERS[0], {
     hero: true, lean: p.steerVis, boost: p.boost > 0, shield: p.shield > 0,
     spin: p.spin > 0, scarfPhase: time, time,
@@ -313,19 +326,40 @@ function renderHud(ctx, race, time) {
   ctx.beginPath();
   ctx.arc(myX, railY, 10, 0, Math.PI * 2);
   ctx.fill(); ctx.stroke();
+  // Slingshot meter: ride the gold comet-tail ribbon to charge it.
+  if (race.phase === 'racing') {
+    const mx = W / 2 - 280, my = 118, mw = 560;
+    panel(ctx, mx, my, mw, 48, 14);
+    text(ctx, p.inTail ? 'TAIL CAUGHT!' : 'RIDE THE COMET TAIL', mx + 18, my + 24, 19,
+      p.inTail ? '#ffd23f' : '#cfe6ff', 'left');
+    const bx = mx + 252, bw = mw - 272;
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.beginPath(); ctx.roundRect(bx, my + 13, bw, 22, 11); ctx.fill();
+    if (p.sling > 0.01 || p.slingTime > 0) {
+      const fill = p.slingTime > 0 ? 1 : p.sling;
+      const grad = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+      grad.addColorStop(0, '#ff7a1f'); grad.addColorStop(1, '#ffd23f');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.roundRect(bx, my + 13, Math.max(22, bw * fill), 22, 11); ctx.fill();
+    }
+    ctx.font = '900 16px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('SLINGSHOT' + (p.slingChain > 0 ? ' x' + p.slingChain : ''), bx + bw / 2, my + 25);
+  }
   // Message line.
   if (race.message && race.clock < race.messageUntil && race.phase === 'racing') {
-    panel(ctx, W / 2 - 300, 116, 600, 52, 14);
-    text(ctx, race.message, W / 2, 143, 28, '#ffffff');
+    panel(ctx, W / 2 - 300, 176, 600, 52, 14);
+    text(ctx, race.message, W / 2, 203, 28, '#ffffff');
   }
 }
 
 function renderTitle(ctx, race, time) {
   void race;
   panel(ctx, W / 2 - 430, 108, 860, 300, 26);
-  text(ctx, 'COMET GLACIER', W / 2, 176, 84, '#ffffff');
-  text(ctx, 'KART GP', W / 2, 256, 84, '#ffd23f');
-  text(ctx, '8 karts · 3 laps · item orbs · one checkered arch', W / 2, 322, 30, '#cfe6ff', 'center', 700);
+  text(ctx, 'COMETFALL', W / 2, 176, 84, '#ffffff');
+  text(ctx, 'SLINGSHOT GP', W / 2, 256, 84, '#ffd23f');
+  text(ctx, "ride the comet's tail · slingshot past 7 rivals · 3 laps", W / 2, 322, 30, '#cfe6ff', 'center', 700);
   const pulse = 0.72 + Math.sin(time * 4) * 0.28;
   ctx.globalAlpha = pulse;
   text(ctx, 'PRESS ENTER OR CLICK TO RACE', W / 2, 372, 34, '#69f0ae');

@@ -248,7 +248,7 @@ export function drawArch(ctx, x1, x2, y, h) {
     ctx.font = `900 ${Math.min(bh * 0.34, bw / 13)}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('COMET GLACIER GP', bx + bw / 2, by + bh * 0.78);
+    ctx.fillText('COMETFALL GP', bx + bw / 2, by + bh * 0.78);
   }
   // Flags on the posts.
   for (const px of [x1 - postW / 2, x2 + postW / 2]) {

@@ -1,4 +1,4 @@
-// Comet Glacier Kart GP — race constants, the eight racers and the items.
+// Cometfall Slingshot GP — race constants, the eight racers and the items.
 // One glacier circuit under an aurora sky: you are the magenta kart with
 // the gold number 7, seven rivals start ahead of you on the grid, and
 // three laps decide who crosses the checkered arch first.
@@ -48,7 +48,8 @@ export const PLACE_LABEL = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8t
 
 // The circuit in words, for the title card and the dossier outline.
 export const TRACK_NOTES = [
-  'Aurora Straight — the checkered arch and the starting grid',
+  'Aurora Straight — the checkered arch, the grid, the first tail ribbon',
+  'Comet Tail ribbons — gold strips that wander lane to lane; ride one whole to slingshot',
   'Crystal Chicane — ice shards crowd both verges',
   'Comet Climb — the road rises toward the falling comet',
   'Pinefall Bend — a long left sweeper through dark pines',

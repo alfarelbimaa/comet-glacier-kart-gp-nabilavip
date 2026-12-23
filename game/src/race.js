@@ -47,6 +47,7 @@ export function createRace(seed = 7) {
     player: {
       progress: 0, x: 0, speed: 0, lap: 1,
       item: null, boost: 0, shield: 0, drift: 0, driftCharge: 0,
+      sling: 0, slingTime: 0, slingChain: 0, inTail: false,
       spin: 0, steerVis: 0, finishedAt: null, bestLap: null, lapStart: 0,
     },
     rivals,
@@ -168,6 +169,7 @@ export function updateRace(race, input, dt) {
   if (p.spin > 0) p.spin -= dt;
   if (p.boost > 0) p.boost -= dt;
   if (p.shield > 0) p.shield -= dt;
+  if (p.slingTime > 0) p.slingTime -= dt;
 
   // Steering, with drift: hold drift into a turn to charge a mini boost.
   const steer = p.spin > 0 ? 0 : input.steer;
@@ -212,6 +214,24 @@ export function updateRace(race, input, dt) {
     p.item = drawItem(race.place, race.rand);
     say(race, 'ITEM: ' + p.item.toUpperCase() + ' — SPACE TO USE');
     race.events.push('pickup');
+  }
+
+  // The comet's tail: ride inside the golden ribbon to charge the
+  // slingshot. A full meter fires at once — a long, hot boost that
+  // chains: each firing inside one race raises the chain count.
+  p.inTail = here.tail !== null && overlap(p.x, 0.62, here.tail, 0.66) && p.spin <= 0;
+  if (p.inTail) {
+    p.sling = Math.min(1, p.sling + dt * 0.95);
+    if (p.sling >= 1) {
+      p.sling = 0;
+      p.slingChain++;
+      p.slingTime = 2.0;
+      p.boost = Math.max(p.boost, 2.0);
+      banner(race, 'SLINGSHOT x' + p.slingChain + '!');
+      race.events.push('boost');
+    }
+  } else {
+    p.sling = Math.max(0, p.sling - dt * 0.07);
   }
 
   // Rival contact: a bump costs speed unless the shield is up.
