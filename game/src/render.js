@@ -4,18 +4,14 @@
 
 import {
   VIEW_W as W, VIEW_H as H, SEG_LEN, ROAD_W, CAM_H, CAM_DEPTH,
-  DRAW_DIST, PLAYER_Z, MAX_SPEED, TOTAL_LAPS, RACERS, ITEMS, PLACE_LABEL,
+  DRAW_DIST, PLAYER_Z, MAX_SPEED, TOTAL_LAPS, RACERS, ITEMS, PLACE_LABEL, CIRCUITS,
 } from './config.js';
 import { findSegment, wrapZ } from './track.js';
 import { drawKart, drawOrb } from './kart-art.js';
 import { drawSky, drawMountains, drawSprite, drawArch } from './scenery.js';
 import { formatTime, gradeFor } from './race.js';
 
-const ROAD_COLORS = [
-  { road: '#2b3a7d', edge: '#22c3ee', rumble: '#ff2e88', lane: 'rgba(255,255,255,0.85)' },
-  { road: '#33438c', edge: '#69e6ff', rumble: '#ffffff', lane: null },
-  { road: '#2b3a7d', edge: '#ffd23f', rumble: '#141824', lane: '#ffffff' },
-];
+const CHECKER = { road: '#232946', edge: '#ffd23f', rumble: '#141824', lane: '#ffffff' };
 
 function project(p, cameraX, cameraY, cameraZ) {
   p.camera.x = (p.world.x || 0) - cameraX;
@@ -98,6 +94,29 @@ function drawItemIcon(ctx, itemId, x, y, r, time) {
     ctx.beginPath();
     ctx.arc(-r * 0.3, -r * 0.35, r * 0.22, 0, Math.PI * 2);
     ctx.fill();
+  } else if (itemId === 'magnet') {
+    ctx.lineWidth = r * 0.42;
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = '#ff2e88';
+    ctx.beginPath(); ctx.arc(0, -r * 0.05, r * 0.62, Math.PI, 0); ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.62, -r * 0.05); ctx.lineTo(-r * 0.62, r * 0.55);
+    ctx.moveTo(r * 0.62, -r * 0.05); ctx.lineTo(r * 0.62, r * 0.55);
+    ctx.stroke();
+  } else if (itemId === 'frost') {
+    ctx.strokeStyle = '#b3e5fc';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * r * 0.85, Math.sin(a) * r * 0.85);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.2, 0, Math.PI * 2); ctx.fill();
   } else {
     ctx.strokeStyle = 'rgba(34,195,238,0.8)';
     ctx.lineWidth = 5;
@@ -134,9 +153,10 @@ export function render(ctx, race, time) {
     + (playerSegment.p2.world.y - playerSegment.p1.world.y) * playerPct;
   const skyShift = -playerSegment.curve * (race.position / SEG_LEN) * 2.2;
 
-  drawSky(ctx, time, skyShift % W);
+  const palette = CIRCUITS[race.circuit] || CIRCUITS[0];
+  drawSky(ctx, time, skyShift % W, palette);
   const horizonY = H * 0.50;
-  drawMountains(ctx, horizonY, skyShift);
+  drawMountains(ctx, horizonY, skyShift, palette);
 
   let maxY = H;
   let x = 0;
@@ -154,7 +174,7 @@ export function render(ctx, race, time) {
     dx += seg.curve;
     if (seg.p1.camera.z <= CAM_DEPTH || seg.p2.screen.y >= seg.p1.screen.y || seg.p2.screen.y >= maxY) continue;
     renderSegment(ctx, seg.p1.screen.x, seg.p1.screen.y, seg.p1.screen.w,
-      seg.p2.screen.x, seg.p2.screen.y, seg.p2.screen.w, ROAD_COLORS[seg.color]);
+      seg.p2.screen.x, seg.p2.screen.y, seg.p2.screen.w, seg.color === 2 ? CHECKER : palette.road[seg.color]);
     // The comet-tail ribbon: a glowing gold strip wandering lane to lane.
     if (seg.tail !== null) {
       const tw1 = seg.p1.screen.w * 0.44, tw2 = seg.p2.screen.w * 0.44;
@@ -198,6 +218,22 @@ export function render(ctx, race, time) {
       const taken = race.clock - seg.orbTakenAt <= 9;
       const r = Math.max(3, sw * 0.11);
       drawOrb(ctx, sx + seg.orb * sw, sy - sw * 0.30, r, time, taken);
+    }
+    for (const mine of race.mines) {
+      if (findSegment(track, wrapZ(track, mine.progress)).index !== seg.index) continue;
+      const mr = Math.max(4, sw * 0.13);
+      const mx = sx + mine.lane * sw, my = sy - mr * 0.4;
+      ctx.fillStyle = 'rgba(179,229,252,0.95)';
+      ctx.strokeStyle = '#4fc3f7';
+      ctx.lineWidth = Math.max(2, mr * 0.16);
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        ctx.moveTo(mx, my);
+        ctx.lineTo(mx + Math.cos(a) * mr, my + Math.sin(a) * mr * 0.72);
+      }
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(mx, my, mr * 0.34, 0, Math.PI * 2); ctx.fill();
     }
     const rivalsHere = rivalBySegment.get(seg.index);
     if (rivalsHere) {
@@ -266,7 +302,8 @@ function renderHud(ctx, race, time) {
   // Lap counter, top-left.
   panel(ctx, 26, 24, 218, 92);
   text(ctx, 'LAP', 52, 52, 26, '#8fe3ff', 'left');
-  text(ctx, Math.min(p.lap, TOTAL_LAPS) + ' / ' + TOTAL_LAPS, 52, 92, 52, '#ffffff', 'left');
+  text(ctx, Math.min(p.lap, TOTAL_LAPS) + ' / ' + TOTAL_LAPS, 52, 88, 48, '#ffffff', 'left');
+  text(ctx, (CIRCUITS[race.circuit] || CIRCUITS[0]).name, 112, 52, 16, '#ffd23f', 'left', 800);
   // Position, top-right.
   panel(ctx, W - 244, 24, 218, 92);
   text(ctx, 'POSITION', W - 52, 52, 26, '#8fe3ff', 'right');
@@ -355,14 +392,15 @@ function renderHud(ctx, race, time) {
 }
 
 function renderTitle(ctx, race, time) {
-  void race;
+  const circuit = CIRCUITS[race.circuit] || CIRCUITS[0];
   panel(ctx, W / 2 - 430, 108, 860, 300, 26);
   text(ctx, 'COMETFALL', W / 2, 176, 84, '#ffffff');
   text(ctx, 'SLINGSHOT GP', W / 2, 256, 84, '#ffd23f');
-  text(ctx, "ride the comet's tail · slingshot past 7 rivals · 3 laps", W / 2, 322, 30, '#cfe6ff', 'center', 700);
+  text(ctx, "ride the comet's tail · slingshot past 7 rivals · 3 laps", W / 2, 316, 30, '#cfe6ff', 'center', 700);
+  text(ctx, 'CIRCUIT ' + (race.circuit + 1) + '/3 — ' + circuit.name + ' · ' + circuit.tag + ' · press 1/2/3', W / 2, 350, 24, '#ffd23f', 'center', 800);
   const pulse = 0.72 + Math.sin(time * 4) * 0.28;
   ctx.globalAlpha = pulse;
-  text(ctx, 'PRESS ENTER OR CLICK TO RACE', W / 2, 372, 34, '#69f0ae');
+  text(ctx, 'PRESS ENTER OR CLICK TO RACE', W / 2, 384, 32, '#69f0ae');
   ctx.globalAlpha = 1;
   panel(ctx, W / 2 - 430, H - 196, 860, 62, 16);
   text(ctx, '←→ / A D steer · ↑ accelerate · SHIFT drift · SPACE item · P pause · M mute',

@@ -11,12 +11,12 @@ const STARS = Array.from({ length: 170 }, (_, i) => ({
   tw: i * 0.7,
 }));
 
-export function drawSky(ctx, time, skyShift) {
+export function drawSky(ctx, time, skyShift, palette) {
   const grad = ctx.createLinearGradient(0, 0, 0, VIEW_H * 0.62);
-  grad.addColorStop(0, '#070b2e');
-  grad.addColorStop(0.45, '#14215e');
-  grad.addColorStop(0.78, '#2a2a7a');
-  grad.addColorStop(1, '#4a2a8a');
+  grad.addColorStop(0, palette.sky[0]);
+  grad.addColorStop(0.45, palette.sky[1]);
+  grad.addColorStop(0.78, palette.sky[2]);
+  grad.addColorStop(1, palette.sky[3]);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
@@ -30,9 +30,9 @@ export function drawSky(ctx, time, skyShift) {
 
   // Aurora ribbons: three translucent sine curtains, green into violet.
   const ribbons = [
-    { y: 92, amp: 46, color: 'rgba(64,255,170,0.30)', width: 74, speed: 0.35 },
-    { y: 140, amp: 58, color: 'rgba(64,200,255,0.22)', width: 96, speed: 0.24 },
-    { y: 66, amp: 34, color: 'rgba(190,110,255,0.24)', width: 54, speed: 0.45 },
+    { y: 92, amp: 46, color: palette.aurora[0], width: 74, speed: 0.35 },
+    { y: 140, amp: 58, color: palette.aurora[1], width: 96, speed: 0.24 },
+    { y: 66, amp: 34, color: palette.aurora[2], width: 54, speed: 0.45 },
   ];
   for (const rb of ribbons) {
     ctx.beginPath();
@@ -91,10 +91,10 @@ export function drawSky(ctx, time, skyShift) {
 }
 
 // Layered snow peaks along the horizon, parallaxed by the road's curve.
-export function drawMountains(ctx, horizonY, shift) {
+export function drawMountains(ctx, horizonY, shift, palette) {
   const layers = [
-    { base: horizonY + 6, h: 150, color: '#232a63', snow: '#8fb6e8', par: 0.25, seed: 3 },
-    { base: horizonY + 14, h: 104, color: '#2e3578', snow: '#cfe6ff', par: 0.5, seed: 11 },
+    { base: horizonY + 6, h: 150, color: palette.peaks[0], snow: palette.caps[0], par: 0.25, seed: 3 },
+    { base: horizonY + 14, h: 104, color: palette.peaks[1], snow: palette.caps[1], par: 0.5, seed: 11 },
   ];
   for (const layer of layers) {
     ctx.fillStyle = layer.color;
@@ -127,9 +127,9 @@ export function drawMountains(ctx, horizonY, shift) {
   }
   // Snowfield the road sits in.
   const snow = ctx.createLinearGradient(0, horizonY, 0, VIEW_H);
-  snow.addColorStop(0, '#7fa8dd');
-  snow.addColorStop(0.35, '#b9d6f5');
-  snow.addColorStop(1, '#e3f1ff');
+  snow.addColorStop(0, palette.ground[0]);
+  snow.addColorStop(0.35, palette.ground[1]);
+  snow.addColorStop(1, palette.ground[2]);
   ctx.fillStyle = snow;
   ctx.fillRect(0, horizonY + 8, VIEW_W, VIEW_H - horizonY);
 }

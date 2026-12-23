@@ -2,7 +2,7 @@
 // roadside crystals and pines, item orbs on the racing line, and the
 // start/finish arch at segment zero. Pure data — the renderer projects it.
 
-import { SEG_LEN, RUMBLE } from './config.js';
+import { SEG_LEN, RUMBLE, CIRCUITS } from './config.js';
 
 const CURVE = { NONE: 0, EASY: 2, MEDIUM: 4, HARD: 6 };
 const HILL = { NONE: 0, LOW: 6, MEDIUM: 12, HIGH: 20 };
@@ -44,7 +44,8 @@ function addStraight(segments, n = 25) { addRoad(segments, n, n, n, CURVE.NONE, 
 function addCurve(segments, n, curve, hill) { addRoad(segments, n, n, n, curve, hill); }
 function addHill(segments, n, hill) { addRoad(segments, n, n, n, CURVE.NONE, hill); }
 
-export function buildTrack() {
+export function buildTrack(circuitIndex = 0) {
+  const circuit = CIRCUITS[circuitIndex] || CIRCUITS[0];
   const segments = [];
   addStraight(segments, 22);                       // Aurora Straight (grid + arch)
   addCurve(segments, 26, CURVE.MEDIUM, HILL.LOW);  // Crystal Chicane right
@@ -72,6 +73,14 @@ export function buildTrack() {
     addSegment(segments, easeInOut(CURVE.EASY, 0, n / 70), easeInOut(drop, 0, (n + 1) / 70));
   }
   void total;
+
+  // Bend the shared plan into this circuit: Ember Dusk corners harder
+  // and runs flatter, Mint Lagoon opens the curves and raises the hills.
+  for (const seg of segments) {
+    seg.curve *= circuit.curveScale;
+    seg.p1.world.y *= circuit.hillScale;
+    seg.p2.world.y *= circuit.hillScale;
+  }
 
   const trackLength = segments.length * SEG_LEN;
 
@@ -106,7 +115,7 @@ export function buildTrack() {
     { at: 0.88, lane: -0.30 },
   ];
   for (const zone of tailZones) {
-    const base = Math.floor(zone.at * segments.length);
+    const base = Math.floor(((zone.at + circuit.tailShift + 1) % 1) * segments.length);
     for (let i = 0; i < 52; i++) {
       const seg = segments[(base + i) % segments.length];
       seg.tail = zone.lane + Math.sin((i / 52) * Math.PI * 1.6) * 0.38;

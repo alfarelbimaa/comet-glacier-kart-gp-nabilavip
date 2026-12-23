@@ -1,9 +1,10 @@
 // Cometfall Slingshot GP (Node 22, standard library only): an original
-// pseudo-3D kart racer under an aurora sky -- one magenta hero kart
-// chasing seven rivals around a glacier circuit, riding five golden
-// comet-tail ribbons that wander lane to lane each lap to charge a
-// chaining SLINGSHOT boost, item orbs that grant a comet boost, an
-// aurora shield or a star comet, drift-charged mini boosts, a lap
+// pseudo-3D kart racer across three circuits (Aurora Glacier, Ember
+// Dusk, Mint Lagoon) -- one magenta hero kart chasing seven rivals,
+// riding five golden comet-tail ribbons that wander lane to lane each
+// lap to charge a chaining SLINGSHOT boost, item orbs that grant five
+// items (comet boost, aurora shield, star comet, tail magnet, frost
+// mine), drift-charged mini boosts, a lap
 // counter over three laps and a checkered finish arch you can cross first. The game is this directory's game/ folder, plain
 // static files a desktop browser loads offline; this program copies game/
 // and screenshots/ to /output and writes /output/dossier.json with the

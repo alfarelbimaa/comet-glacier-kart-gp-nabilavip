@@ -18,8 +18,8 @@ function mulberry(seed) {
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const overlap = (x1, w1, x2, w2) => Math.abs(x1 - x2) < (w1 + w2) / 2;
 
-export function createRace(seed = 7) {
-  const track = buildTrack();
+export function createRace(seed = 7, circuitIndex = 0) {
+  const track = buildTrack(circuitIndex);
   const rand = mulberry(seed);
   // Grid: seven rivals staggered ahead in two columns, you at the back.
   const rivals = [];
@@ -39,14 +39,14 @@ export function createRace(seed = 7) {
     });
   }
   return {
-    track, rand,
+    track, rand, circuit: circuitIndex, mines: [],
     phase: 'title',            // title | countdown | racing | finished
     clock: 0,                  // seconds since GO
     countdown: 3.6,
     position: wrapZ(track, -PLAYER_Z), // camera z, PLAYER_Z behind the kart
     player: {
       progress: 0, x: 0, speed: 0, lap: 1,
-      item: null, boost: 0, shield: 0, drift: 0, driftCharge: 0,
+      item: null, boost: 0, shield: 0, magnet: 0, drift: 0, driftCharge: 0,
       sling: 0, slingTime: 0, slingChain: 0, inTail: false,
       spin: 0, steerVis: 0, finishedAt: null, bestLap: null, lapStart: 0,
     },
@@ -118,6 +118,14 @@ export function useItem(race) {
       banner(race, 'STAR COMET!');
     }
     race.events.push('comet');
+  } else if (item === 'magnet') {
+    p.magnet = 6;
+    banner(race, 'TAIL MAGNET!');
+    race.events.push('pickup');
+  } else if (item === 'frost') {
+    race.mines.push({ progress: p.progress - SEG_LEN * 1.5, lane: p.x, armedAt: race.clock + 0.8 });
+    banner(race, 'FROST MINE DROPPED!');
+    race.events.push('shield');
   }
   return true;
 }
@@ -169,6 +177,7 @@ export function updateRace(race, input, dt) {
   if (p.spin > 0) p.spin -= dt;
   if (p.boost > 0) p.boost -= dt;
   if (p.shield > 0) p.shield -= dt;
+  if (p.magnet > 0) p.magnet -= dt;
   if (p.slingTime > 0) p.slingTime -= dt;
 
   // Steering, with drift: hold drift into a turn to charge a mini boost.
@@ -208,7 +217,7 @@ export function updateRace(race, input, dt) {
 
   // Item orbs: drive through one with an empty slot to draw an item.
   const here = playerSegment(race);
-  if (here.orb !== null && !p.item && overlap(p.x, 0.55, here.orb, 0.5)
+  if (here.orb !== null && !p.item && (overlap(p.x, 0.55, here.orb, 0.5) || p.magnet > 0)
       && race.clock - here.orbTakenAt > 9) {
     here.orbTakenAt = race.clock;
     p.item = drawItem(race.place, race.rand);
@@ -248,6 +257,21 @@ export function updateRace(race, input, dt) {
       }
     }
   }
+
+  // Frost mines: a rival who runs over an armed mine spins out.
+  for (const mine of race.mines) {
+    if (mine.hit || race.clock < mine.armedAt) continue;
+    for (const r of race.rivals) {
+      if (Math.abs(r.progress - mine.progress) < SEG_LEN * 0.8 && overlap(r.lane, 0.62, mine.lane, 0.55)) {
+        mine.hit = true;
+        r.spin = Math.max(r.spin, 2.0);
+        say(race, 'FROST MINE GOT ' + ['PIKO','NOVA','BRAM','LUMI','ORIN','VESK','TARA'][r.racer - 1] + '!');
+        race.events.push('comet');
+        break;
+      }
+    }
+  }
+  race.mines = race.mines.filter((m) => !m.hit && p.progress - m.progress < SEG_LEN * 220);
 
   for (const r of race.rivals) updateRival(race, r, dt);
   computePlace(race);
